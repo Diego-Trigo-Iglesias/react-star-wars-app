@@ -4,35 +4,48 @@ import { getCharacter } from '../services/swapiService'
 
 function CharacterDetail() {
   const { id } = useParams()
-  const [character, setCharacter] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [result, setResult] = useState({ id: null, character: null, error: null })
 
   useEffect(() => {
-    const fetchCharacterDetail = async () => {
-      try {
-        setLoading(true)
-        const data = await getCharacter(id)
-        setCharacter(data)
-        setError(null)
-      } catch (err) {
-        setError('Error al cargar los detalles del personaje. Por favor, intenta de nuevo más tarde.')
-        console.error(err)
-      } finally {
-        setLoading(false)
-      }
-    }
+    const controller = new AbortController()
 
-    fetchCharacterDetail()
+    getCharacter(id, { signal: controller.signal })
+      .then((character) => {
+        if (controller.signal.aborted) return
+        setResult({ id, character, error: null })
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        const notFound = err.response?.status === 404
+        if (!notFound) console.error(err)
+        setResult({
+          id,
+          character: null,
+          error: notFound
+            ? 'No se encontró el personaje'
+            : 'Error al cargar los detalles del personaje. Por favor, intenta de nuevo más tarde.'
+        })
+      })
+
+    return () => controller.abort()
   }, [id])
 
-  if (loading) {
-    return <div className="loading">Cargando detalles del personaje...</div>
+  if (result.id !== id) {
+    return <div className="loading" role="status">Cargando detalles del personaje...</div>
   }
 
-  if (error || !character) {
-    return <div className="error-message">{error || 'No se encontró el personaje'}</div>
+  if (result.error) {
+    return (
+      <div className="error-message" role="alert">
+        <p>{result.error}</p>
+        <Link to="/" className="btn">
+          Volver a la lista
+        </Link>
+      </div>
+    )
   }
+
+  const { character } = result
 
   return (
     <div className="character-detail">

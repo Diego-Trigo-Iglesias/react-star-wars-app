@@ -1,12 +1,35 @@
-# React + Vite
+# react-star-wars-app
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación en React 19 y Vite para consultar los personajes de Star Wars. Usa la
+API pública [swapi.py4e.com](https://swapi.py4e.com), sin clave.
 
-Currently, two official plugins are available:
+- `/`: listado paginado. Si una página falla, se conserva la anterior y se puede
+  reintentar.
+- `/character/:id`: ficha con los datos personales y el número de películas,
+  vehículos y naves.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Puesta en marcha
 
-## Expanding the ESLint configuration
+Requiere Node 24 (ver `.nvmrc`).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm install
+npm run dev
+```
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run lint` | ESLint |
+| `npm test` | Tests con Vitest |
+| `npm run build` | Compila en `dist/` |
+| `npm run preview` | Sirve la compilación en local |
+
+Las rutas usan el historial del navegador: al publicar `dist/`, el servidor debe
+devolver `index.html` para cualquier ruta.
+
+## Estructura
+
+- `src/pages/`: listado y detalle.
+- `src/components/`: barra de navegación y tarjeta de personaje.
+- `src/services/swapiService.js`: llamadas a la API con axios.
