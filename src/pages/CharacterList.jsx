@@ -3,86 +3,80 @@ import CharacterCard from '../components/CharacterCard'
 import { getCharacters } from '../services/swapiService'
 
 function CharacterList() {
-  const [characters, setCharacters] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [pageInfo, setPageInfo] = useState({
-    count: 0,
-    next: null,
-    previous: null
-  })
+  // Cada petición es un objeto nuevo: así se puede reintentar la misma página.
+  const [request, setRequest] = useState({ page: 1 })
+  const [settled, setSettled] = useState({ request: null, failed: false })
+  // Última página cargada con éxito; se conserva si la siguiente falla.
+  const [list, setList] = useState(null)
 
   useEffect(() => {
-    const fetchCharacters = async () => {
-      try {
-        setLoading(true)
-        const data = await getCharacters(currentPage)
-        setCharacters(data.results)
-        setPageInfo({
-          count: data.count,
+    const controller = new AbortController()
+
+    getCharacters(request.page, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setList({
+          page: request.page,
+          characters: data.results,
           next: data.next,
           previous: data.previous
         })
-        setError(null)
-      } catch (err) {
-        setError('Error al cargar los personajes. Por favor, intenta de nuevo más tarde.')
+        setSettled({ request, failed: false })
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return
         console.error(err)
-      } finally {
-        setLoading(false)
-      }
-    }
+        setSettled({ request, failed: true })
+      })
 
-    fetchCharacters()
-  }, [currentPage])
+    return () => controller.abort()
+  }, [request])
 
-  const handlePreviousPage = () => {
-    if (pageInfo.previous) {
-      setCurrentPage(currentPage - 1)
-    }
-  }
-
-  const handleNextPage = () => {
-    if (pageInfo.next) {
-      setCurrentPage(currentPage + 1)
-    }
-  }
-
-  if (loading) {
-    return <div className="loading">Cargando personajes...</div>
-  }
-
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (settled.request !== request) {
+    return <div className="loading" role="status">Cargando personajes...</div>
   }
 
   return (
     <div>
       <h1>Personajes de Star Wars</h1>
-      <div className="card-grid">
-        {characters.map((character) => (
-          <CharacterCard key={character.url} character={character} />
-        ))}
-      </div>
-      <div className="page-controls">
-        <button 
-          className="btn" 
-          onClick={handlePreviousPage} 
-          disabled={!pageInfo.previous}
-          style={{ opacity: pageInfo.previous ? 1 : 0.5 }}
-        >
-          Página Anterior
-        </button>
-        <span>Página {currentPage}</span>
-        <button 
-          className="btn" 
-          onClick={handleNextPage} 
-          disabled={!pageInfo.next}
-          style={{ opacity: pageInfo.next ? 1 : 0.5 }}
-        >
-          Página Siguiente
-        </button>
-      </div>
+      {settled.failed && (
+        <div className="error-message" role="alert">
+          <p>Error al cargar la página {request.page}. Por favor, intenta de nuevo.</p>
+          <button type="button" className="btn" onClick={() => setRequest({ page: request.page })}>
+            Reintentar
+          </button>
+        </div>
+      )}
+      {list && (
+        <>
+          <div className="card-grid">
+            {list.characters.map((character) => (
+              <CharacterCard key={character.url} character={character} />
+            ))}
+          </div>
+          <div className="page-controls">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setRequest({ page: list.page - 1 })}
+              disabled={!list.previous}
+              style={{ opacity: list.previous ? 1 : 0.5 }}
+            >
+              Página Anterior
+            </button>
+            <span>Página {list.page}</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setRequest({ page: list.page + 1 })}
+              disabled={!list.next}
+              style={{ opacity: list.next ? 1 : 0.5 }}
+            >
+              Página Siguiente
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
